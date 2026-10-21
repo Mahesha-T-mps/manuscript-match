@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import logo from "@/assets/s3 2.png";
+import msxpertLogo from "@/assets/Msxpert.png";
 
 const AuthenticatedAppSelector = () => {
   const { user, navigateSecurely } = useAuth();
@@ -74,7 +75,7 @@ const AuthenticatedAppSelector = () => {
                 canAccessMSXpert ? 'bg-secondary/10' : 'bg-gray-100'
               }`}>
                 {canAccessMSXpert ? (
-                  <Users className="w-8 h-8 text-secondary" />
+                  <img src={msxpertLogo} alt="MSXpert Logo" className="w-8 h-8 object-contain" />
                 ) : (
                   <Lock className="w-8 h-8 text-gray-400" />
                 )}

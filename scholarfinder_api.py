@@ -1211,3 +1211,80 @@ def shortlisted_authors(
             "selected_count": 0,
             "message": "No authors selected"
         })
+
+
+# -----------------------------------------------------------
+# 9️⃣ EVALUATE MSXPERT
+# -----------------------------------------------------------
+@app.post("/evaluate_msxpert")
+async def evaluate_manuscript(
+    document: UploadFile = File(..., description="Word document (.docx or .doc)"),
+    use_api_spell_check: bool = Form(False, description="Use API for spell checking"),
+    images: Optional[List[UploadFile]] = File(None, description="Images for spell checking"),
+    use_supplement_file: bool = Form(False),
+    uploaded_supplementary_file: Optional[UploadFile] = File(None, description="Supplementary Word document (.docx or .doc)"),
+):
+    """
+    Evaluate manuscript for MSXpert with optional supplementary file support.
+    """
+    logger.info("evaluate_msxpert started")
+    logger.info(f"Document: {document.filename}")
+    logger.info(f"Use API spell check: {use_api_spell_check}")
+    logger.info(f"Use supplement file: {use_supplement_file}")
+    logger.info(f"Supplementary file: {uploaded_supplementary_file.filename if uploaded_supplementary_file else 'None'}")
+    
+    # Generate unique job directory for this evaluation
+    job_id = f"msxpert_eval_{datetime.now().strftime('%Y%m%d_%H%M')}_{uuid.uuid4().hex[:6]}"
+    job_dir = BASE_DIR / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    
+    logger.info(f"Created job directory: {job_dir}")
+    
+    # Save main document
+    main_doc_path = job_dir / document.filename
+    with open(main_doc_path, "wb") as f:
+        shutil.copyfileobj(document.file, f)
+    logger.info(f"Saved main document: {main_doc_path}")
+    
+    # Save supplementary file if provided
+    supplement_path = None
+    if use_supplement_file and uploaded_supplementary_file:
+        supplement_path = job_dir / uploaded_supplementary_file.filename
+        with open(supplement_path, "wb") as f:
+            shutil.copyfileobj(uploaded_supplementary_file.file, f)
+        logger.info(f"Saved supplementary document: {supplement_path}")
+    
+    # Save images if provided
+    image_paths = []
+    if images:
+        for idx, image in enumerate(images):
+            if image:
+                image_path = job_dir / f"image_{idx}_{image.filename}"
+                with open(image_path, "wb") as f:
+                    shutil.copyfileobj(image.file, f)
+                image_paths.append(str(image_path))
+        logger.info(f"Saved {len(image_paths)} images")
+    
+    # TODO: Add your MSXpert evaluation logic here
+    # This is a placeholder response
+    result = {
+        "job_id": job_id,
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "main_document": document.filename,
+        "supplementary_document": uploaded_supplementary_file.filename if uploaded_supplementary_file else None,
+        "use_api_spell_check": use_api_spell_check,
+        "use_supplement_file": use_supplement_file,
+        "images_count": len(image_paths),
+        "message": "MSXpert evaluation completed successfully"
+    }
+    
+    # Save result metadata
+    result_path = job_dir / "evaluation_result.json"
+    with open(result_path, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False)
+    logger.info(f"Saved evaluation result: {result_path}\n")
+    
+    return JSONResponse(content={
+        "message": "MSXpert evaluation completed successfully.",
+        "data": result
+    })

@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Users } from "lucide-react";
 import logo from "@/assets/s3 2.png";
+import msxpertLogo from "@/assets/Msxpert.png";
 
 const AppSelector = () => {
   const navigate = useNavigate();
@@ -33,7 +33,7 @@ const AppSelector = () => {
           <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={handleScholarFinderClick}>
             <CardHeader className="text-center pb-4">
               <div className="mx-auto mb-4 p-3 bg-primary/10 rounded-full w-fit">
-                <BookOpen className="w-8 h-8 text-primary" />
+                <img src={logo} alt="ScholarFinder Logo" className="w-8 h-8 object-contain" />
               </div>
               <CardTitle className="text-2xl">ScholarFinder</CardTitle>
               <CardDescription className="text-base">
@@ -50,8 +50,8 @@ const AppSelector = () => {
           {/* MSXpert Card */}
           <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={handleMSXpertClick}>
             <CardHeader className="text-center pb-4">
-              <div className="mx-auto mb-4 p-3 bg-secondary/10 rounded-full w-fit">
-                <Users className="w-8 h-8 text-secondary" />
+              <div className="mx-auto mb-4 p-3 bg-primary/10 rounded-full w-fit">
+                <img src={msxpertLogo} alt="MSXpert Logo" className="w-8 h-8 object-contain" />
               </div>
               <CardTitle className="text-2xl">MSXpert</CardTitle>
               <CardDescription className="text-base">
