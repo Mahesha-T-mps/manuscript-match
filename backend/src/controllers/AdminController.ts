@@ -674,6 +674,66 @@ export class AdminController {
   };
 
   /**
+   * Update user CompareXpert access
+   * PUT /api/admin/users/:id/comparexpert-access
+   */
+  updateUserCompareXpertAccess = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const { comparexpertAccess } = req.body;
+
+      if (!id) {
+        throw new CustomError(
+          ErrorType.VALIDATION_ERROR,
+          'User ID is required',
+          400
+        );
+      }
+
+      if (typeof comparexpertAccess !== 'boolean') {
+        throw new CustomError(
+          ErrorType.VALIDATION_ERROR,
+          'CompareXpert access must be a boolean value',
+          400
+        );
+      }
+
+      // Update user CompareXpert access in database
+      const user = await this.userRepository.update(id, {
+        comparexpertAccess: comparexpertAccess,
+        updatedAt: new Date()
+      });
+
+      if (!user) {
+        throw new CustomError(
+          ErrorType.NOT_FOUND,
+          'User not found',
+          404
+        );
+      }
+
+      const response: ApiResponse<any> = {
+        success: true,
+        data: {
+          id: user.id,
+          email: user.email,
+          comparexpertAccess: user.comparexpertAccess,
+          updatedAt: user.updatedAt
+        },
+        message: `CompareXpert access ${comparexpertAccess ? 'granted' : 'revoked'}`
+      };
+
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
    * Block a user temporarily
    * PUT /api/admin/users/:id/block
    */

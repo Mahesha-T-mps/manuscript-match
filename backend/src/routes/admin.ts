@@ -231,6 +231,19 @@ router.put('/users/:id/msxpert-access',
 );
 
 /**
+ * @route   PUT /api/admin/users/:id/comparexpert-access
+ * @desc    Update user CompareXpert access
+ * @access  Admin only
+ * @body    { comparexpertAccess: boolean }
+ */
+router.put('/users/:id/comparexpert-access',
+  sensitiveAdminRateLimiter,
+  requirePermission('users.update'),
+  logActivity('ADMIN_UPDATE_USER_COMPAREXPERT_ACCESS', { includeParams: true, includeBody: true }),
+  adminController.updateUserCompareXpertAccess
+);
+
+/**
  * @route   PUT /api/admin/users/:id
  * @desc    Update user information
  * @access  Admin only

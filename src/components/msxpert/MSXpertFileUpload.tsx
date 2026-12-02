@@ -170,7 +170,7 @@ export const MSXpertFileUpload: React.FC<MSXpertFileUploadProps> = ({ onLogout }
 
       setUploadProgress('Uploading document...');
 
-      const response = await fetch('http://192.168.2.187:8001/evaluate_msxpert', {
+      const response = await fetch('http://192.168.3.135:8001/evaluate_msxpert', {
         method: 'POST',
         body: formData,
         signal: controller.signal,
@@ -243,7 +243,7 @@ export const MSXpertFileUpload: React.FC<MSXpertFileUploadProps> = ({ onLogout }
         ? evaluationResult.download_links.json 
         : evaluationResult.download_links.html;
       
-      const fullUrl = `http://192.168.2.187:8001${downloadUrl}`;
+      const fullUrl = `http://192.168.3.135:8001${downloadUrl}`;
       
       const response = await fetch(fullUrl);
       

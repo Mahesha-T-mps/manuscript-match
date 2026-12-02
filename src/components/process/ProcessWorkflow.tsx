@@ -1426,6 +1426,55 @@ export const ProcessWorkflow: React.FC<ProcessWorkflowProps> = ({
       localStorage.setItem(`process_${processId}_previousStep`, previousStep);
       console.log('[ProcessWorkflow] Storing previous step:', previousStep, 'before moving to:', newStep);
       
+      // Call keyword_string_generator API when moving from KEYWORD_ENHANCEMENT to DATABASE_SEARCH
+      if (previousStep === 'KEYWORD_ENHANCEMENT' && newStep === 'DATABASE_SEARCH' && keywordString) {
+        try {
+          // Parse keyword string to extract primary and secondary keywords
+          const parts = keywordString.split(' AND ');
+          let primaryKeywordsStr = '';
+          let secondaryKeywordsStr = '';
+          
+          if (parts.length >= 1) {
+            // Extract primary keywords from first part
+            const primaryPart = parts[0].trim();
+            if (primaryPart.startsWith('(') && primaryPart.endsWith(')')) {
+              primaryKeywordsStr = primaryPart.slice(1, -1).replace(/ OR /g, ', ');
+            }
+          }
+          
+          if (parts.length >= 2) {
+            // Extract secondary keywords from second part
+            const secondaryPart = parts[1].trim();
+            if (secondaryPart.startsWith('(') && secondaryPart.endsWith(')')) {
+              secondaryKeywordsStr = secondaryPart.slice(1, -1).replace(/ OR /g, ', ');
+            }
+          }
+          
+          // Call the keyword_string_generator API
+          if (primaryKeywordsStr || secondaryKeywordsStr) {
+            console.log('[ProcessWorkflow] Calling keyword_string_generator API with:', {
+              primary: primaryKeywordsStr,
+              secondary: secondaryKeywordsStr
+            });
+            
+            await fileService.generateKeywordString(processId, {
+              primary_keywords_input: primaryKeywordsStr,
+              secondary_keywords_input: secondaryKeywordsStr
+            });
+            
+            console.log('[ProcessWorkflow] Keyword string generator API called successfully');
+          }
+        } catch (error) {
+          console.error('[ProcessWorkflow] Error calling keyword_string_generator:', error);
+          // Don't block the step change if API call fails
+          toast({
+            title: 'Warning',
+            description: 'Failed to save keyword string, but continuing to search.',
+            variant: 'default',
+          });
+        }
+      }
+      
       // Clear enhanced keywords when going back to upload or metadata extraction step
       if (newStep === 'UPLOAD' || newStep === 'METADATA_EXTRACTION') {
         resetWorkflowState();
@@ -1477,7 +1526,7 @@ export const ProcessWorkflow: React.FC<ProcessWorkflowProps> = ({
         variant: 'destructive',
       });
     }
-  }, [process, processId, updateStepMutation, toast, stopValidationPolling]);
+  }, [process, processId, updateStepMutation, toast, stopValidationPolling, keywordString]);
 
   const handleFileUpload = useCallback(async (uploadResponse: any) => {
     // Handle file removal (when uploadResponse is null, undefined, or empty array)

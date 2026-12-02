@@ -42,10 +42,11 @@ import { apiService } from "@/services/apiService";
 type UserRole = "USER" | "QC" | "MANAGER" | "ADMIN";
 type UserType = "SPRINGER" | "WILEY" | "F1000" | "DMP" | "AJE RQE" | "T&F";
 
-// Extended interface that includes customer type and MSXpert access
+// Extended interface that includes customer type, MSXpert access, and CompareXpert access
 interface ExtendedUserData extends AdminUserDetails {
   userType?: UserType;
   msxpertAccess?: boolean;
+  comparexpertAccess?: boolean;
   name?: string;
 }
 
@@ -91,19 +92,31 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
     refetch: refetchUsers
   } = useAdminUsers({ limit: 500 }); // Get up to 500 users to show all users
 
-  // Transform API data to include customer type and MSXpert access
+  // Transform API data to include customer type, MSXpert access, and CompareXpert access
   const users: ExtendedUserData[] = useMemo(() => {
     if (!usersData?.data) return [];
     
-    return usersData.data.map(user => ({
-      ...user,
-      // Use actual database values, fallback to derived values only if not present
-      userType: user.userType || getUserTypeFromEmail(user.email) as UserType,
-      // Use actual database value, fallback to role-based logic if not present
-      msxpertAccess: user.msxpertAccess !== undefined ? user.msxpertAccess : (user.role === 'ADMIN' || user.role === 'MANAGER' || user.role === 'QC'),
-      // Extract name from email if not provided
-      name: user.name || extractNameFromEmail(user.email)
-    }));
+    console.log('Raw user data sample:', usersData.data[0]);
+    
+    return usersData.data.map(user => {
+      const transformedUser = {
+        ...user,
+        // Use actual database values, fallback to derived values only if not present
+        userType: user.userType || getUserTypeFromEmail(user.email) as UserType,
+        // Use actual database value, fallback to role-based logic if not present
+        msxpertAccess: user.msxpertAccess !== undefined ? user.msxpertAccess : (user.role === 'ADMIN' || user.role === 'MANAGER' || user.role === 'QC'),
+        comparexpertAccess: user.comparexpertAccess !== undefined ? user.comparexpertAccess : (user.role === 'ADMIN'),
+        // Extract name from email if not provided
+        name: user.name || extractNameFromEmail(user.email)
+      };
+      
+      // Log first user for debugging
+      if (user.email === usersData.data[0].email) {
+        console.log('Transformed user sample:', transformedUser);
+      }
+      
+      return transformedUser;
+    });
   }, [usersData]);
 
   // Filtered users based on search and filters
@@ -124,6 +137,7 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
   const stats = useMemo(() => {
     const totalUsers = users.length;
     const msxpertUsers = users.filter(u => u.msxpertAccess).length;
+    const comparexpertUsers = users.filter(u => u.comparexpertAccess).length;
     const userTypeStats = users.reduce((acc, user) => {
       acc[user.userType] = (acc[user.userType] || 0) + 1;
       return acc;
@@ -132,6 +146,7 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
     return {
       totalUsers,
       msxpertUsers,
+      comparexpertUsers,
       userTypeStats
     };
   }, [users]);
@@ -199,6 +214,15 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
         );
       }
       
+      // Update CompareXpert access if changed
+      if (typeof editingUser.comparexpertAccess === 'boolean') {
+        promises.push(
+          apiService.put(`/api/admin/users/${editingUser.id}/comparexpert-access`, {
+            comparexpertAccess: editingUser.comparexpertAccess
+          })
+        );
+      }
+      
       // Update role if changed (only send supported fields)
       if (editingUser.role) {
         promises.push(
@@ -243,7 +267,7 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
       
       toast({
         title: 'MSXpert Access Updated',
-        description: `MSXpert access ${!currentAccess ? 'granted' : 'revoked'} successfully`,
+        description: `MSXpert access ${!currentAccess ? 'granted' : 'revoked'} successfully. User needs to logout/login to see changes.`,
         variant: 'default',
       });
       
@@ -254,6 +278,48 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
       toast({
         title: 'Update Failed',
         description: error?.response?.data?.message || 'Failed to update MSXpert access. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleToggleCompareXpertAccess = async (userId: string, currentAccess: boolean | undefined) => {
+    try {
+      // Handle undefined case - default to false
+      const newAccessValue = !currentAccess;
+      
+      console.log('Toggling CompareXpert access:', {
+        userId,
+        currentAccess,
+        newAccessValue
+      });
+      
+      // Update CompareXpert access via API
+      const response = await apiService.put(`/api/admin/users/${userId}/comparexpert-access`, {
+        comparexpertAccess: newAccessValue
+      });
+      
+      console.log('API response:', response);
+      
+      toast({
+        title: 'CompareXpert Access Updated',
+        description: `CompareXpert access ${newAccessValue ? 'granted' : 'revoked'} successfully. User needs to logout/login to see changes.`,
+        variant: 'default',
+      });
+      
+      // Refetch users to get latest data
+      refetchUsers();
+    } catch (error: any) {
+      console.error('Failed to update CompareXpert access:', error);
+      console.error('Error details:', {
+        message: error?.message,
+        response: error?.response?.data,
+        status: error?.response?.status
+      });
+      
+      toast({
+        title: 'Update Failed',
+        description: error?.response?.data?.message || error?.message || 'Failed to update CompareXpert access. Please try again.',
         variant: 'destructive',
       });
     }
@@ -303,10 +369,10 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Users className="h-5 w-5" />
-                Customer Type & MSXpert Access Management
+                Customer Type & Application Access Management
               </CardTitle>
               <CardDescription>
-                This is where you can change user customer types (SPRINGER, WILEY, F1000, DMP) and manage MSXpert access permissions. 
+                This is where you can change user customer types (SPRINGER, WILEY, F1000, DMP) and manage MSXpert and CompareXpert access permissions. 
                 Use the tabs below to manage user types and access controls.
               </CardDescription>
             </div>
@@ -368,10 +434,11 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="msxpert">MSXpert Access</TabsTrigger>
+          <TabsTrigger value="comparexpert">CompareXpert Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -398,6 +465,19 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
                 <div className="text-2xl font-bold">{stats.msxpertUsers}</div>
                 <p className="text-xs text-muted-foreground">
                   {Math.round((stats.msxpertUsers / stats.totalUsers) * 100)}% of users
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">CompareXpert Access</CardTitle>
+                <Lock className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.comparexpertUsers}</div>
+                <p className="text-xs text-muted-foreground">
+                  {Math.round((stats.comparexpertUsers / stats.totalUsers) * 100)}% of users
                 </p>
               </CardContent>
             </Card>
@@ -666,6 +746,115 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* CompareXpert Access Tab */}
+        <TabsContent value="comparexpert" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Lock className="h-5 w-5" />
+                CompareXpert Access Management
+              </CardTitle>
+              <CardDescription>
+                Control which users can access the CompareXpert application
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <Alert>
+                  <Shield className="h-4 w-4" />
+                  <AlertDescription>
+                    Admin users automatically have CompareXpert access. Regular users need explicit permission.
+                  </AlertDescription>
+                </Alert>
+
+                <div className="w-full overflow-x-auto">
+                  <ScrollArea className="h-[400px] w-full">
+                    <div className="min-w-[800px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="min-w-[250px]">User</TableHead>
+                        <TableHead className="min-w-[100px]">Role</TableHead>
+                        <TableHead className="min-w-[120px]">Customer Type</TableHead>
+                        <TableHead className="min-w-[120px]">CompareXpert Access</TableHead>
+                        <TableHead className="min-w-[120px]">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredUsers.map((user) => {
+                        const isAdmin = user.role === 'ADMIN';
+                        // Ensure we have a boolean value - default to false if undefined
+                        const actualAccess = user.comparexpertAccess === true;
+                        const hasAccess = actualAccess || isAdmin;
+                        
+                        return (
+                          <TableRow key={user.id}>
+                            <TableCell className="min-w-[250px]">
+                              <div className="space-y-1">
+                                <div className="font-medium text-sm">
+                                  {user.name || 'No Name Available'}
+                                </div>
+                                <div className="text-sm text-blue-600 font-mono break-all">
+                                  {user.email}
+                                </div>
+                                {/* Debug info - remove in production */}
+                                {process.env.NODE_ENV === 'development' && (
+                                  <div className="text-xs text-gray-400">
+                                    ID: {user.id} | Name: "{user.name}"
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{user.role}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={getUserTypeBadgeVariant(user.userType)}>
+                                {user.userType}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                {hasAccess ? (
+                                  <>
+                                    <CheckCircle className="h-4 w-4 text-green-600" />
+                                    <span className="text-green-600 font-medium">
+                                      {isAdmin ? 'Admin Access' : 'Granted'}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="h-4 w-4 text-gray-400" />
+                                    <span className="text-gray-500">Denied</span>
+                                  </>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  checked={hasAccess}
+                                  disabled={isAdmin}
+                                  onCheckedChange={() => handleToggleCompareXpertAccess(user.id, actualAccess)}
+                                />
+                                {isAdmin && (
+                                  <span className="text-xs text-gray-500">Auto-granted</span>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                    </div>
+                  </ScrollArea>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
 
       {/* Edit User Modal */}
@@ -737,6 +926,19 @@ export const UserTypeManagement: React.FC<UserTypeManagementProps> = ({ classNam
                   disabled={editingUser.role === 'ADMIN'}
                 />
                 <Label htmlFor="msxpert-access">MSXpert Access</Label>
+                {editingUser.role === 'ADMIN' && (
+                  <span className="text-xs text-gray-500">(Auto-granted for admins)</span>
+                )}
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="comparexpert-access"
+                  checked={editingUser.comparexpertAccess}
+                  onCheckedChange={(checked) => setEditingUser({...editingUser, comparexpertAccess: checked})}
+                  disabled={editingUser.role === 'ADMIN'}
+                />
+                <Label htmlFor="comparexpert-access">CompareXpert Access</Label>
                 {editingUser.role === 'ADMIN' && (
                   <span className="text-xs text-gray-500">(Auto-granted for admins)</span>
                 )}

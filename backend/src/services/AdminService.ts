@@ -397,6 +397,7 @@ export class AdminService {
         status: user.status,
         userType: user.userType, // Add userType field
         msxpertAccess: user.msxpertAccess, // Add msxpertAccess field
+        comparexpertAccess: user.comparexpertAccess, // Add comparexpertAccess field
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
         processCount: user.processCount

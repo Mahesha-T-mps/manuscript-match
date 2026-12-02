@@ -271,6 +271,7 @@ export class AuthController {
         role: user.role as any,
         userType: user.userType as any,
         msxpertAccess: user.msxpertAccess,
+        comparexpertAccess: user.comparexpertAccess,
         name: user.name,
         phone: user.phone,
         department: user.department,

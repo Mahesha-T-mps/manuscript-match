@@ -5,7 +5,7 @@
 
 const axios = require('axios');
 
-const API_URL = 'http://192.168.2.187:3002';
+const API_URL = 'http://192.168.3.135:3002';
 
 async function testShortlistAPI() {
   console.log('\n' + '='.repeat(80));

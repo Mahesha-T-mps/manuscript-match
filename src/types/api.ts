@@ -74,6 +74,7 @@ export interface UserProfile {
   role: 'USER' | 'QC' | 'MANAGER' | 'ADMIN';
   userType: 'SPRINGER' | 'WILEY' | 'F1000' | 'DMP' | 'AJE RQE' | 'T&F';
   msxpertAccess?: boolean;
+  comparexpertAccess?: boolean;
   createdAt: string;
   updatedAt: string;
 }

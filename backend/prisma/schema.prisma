@@ -18,6 +18,7 @@ model User {
   userType  String   @default("SPRINGER") @map("user_type") // UserType as string
   status    String   @default("ACTIVE") // UserStatus as string
   msxpertAccess Boolean @default(false) @map("msxpert_access") // MSXpert access permission
+  comparexpertAccess Boolean @default(false) @map("comparexpert_access") // CompareXpert access permission
   name      String?
   phone     String?
   department String?

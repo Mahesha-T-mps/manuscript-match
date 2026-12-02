@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import logo from "@/assets/s3 2.png";
 import msxpertLogo from "@/assets/Msxpert.png";
+import comparexpertLogo from "@/assets/CompareXpert_logo.png";
 
 const AppSelector = () => {
   const navigate = useNavigate();
@@ -13,6 +14,10 @@ const AppSelector = () => {
 
   const handleMSXpertClick = () => {
     navigate('/msxpert/login');
+  };
+
+  const handleCompareXpertClick = () => {
+    navigate('/comparexpert/login');
   };
 
   return (
@@ -28,7 +33,7 @@ const AppSelector = () => {
         </div>
 
         {/* Application Cards */}
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid md:grid-cols-3 gap-6">
           {/* ScholarFinder Card */}
           <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={handleScholarFinderClick}>
             <CardHeader className="text-center pb-4">
@@ -61,6 +66,24 @@ const AppSelector = () => {
             <CardContent className="text-center">
               <Button size="lg" className="w-full">
                 Access MSXpert
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* CompareXpert Card */}
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={handleCompareXpertClick}>
+            <CardHeader className="text-center pb-4">
+              <div className="mx-auto mb-4 p-3 bg-primary/10 rounded-full w-fit">
+                <img src={comparexpertLogo} alt="CompareXpert Logo" className="w-8 h-8 object-contain" />
+              </div>
+              <CardTitle className="text-2xl">CompareXpert</CardTitle>
+              <CardDescription className="text-base">
+                Comparative analysis and evaluation platform
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center">
+              <Button size="lg" className="w-full">
+                Access CompareXpert
               </Button>
             </CardContent>
           </Card>

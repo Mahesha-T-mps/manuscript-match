@@ -23,6 +23,7 @@ import Reports from "./pages/Reports";
 import AuthenticatedAppSelector from "./pages/AuthenticatedAppSelector";
 import { ScholarFinderApp } from "./features/scholarfinder";
 import { MSXpertApp } from "./components/msxpert/MSXpertApp";
+import { CompareXpertApp } from "./components/comparexpert/CompareXpertApp";
 import { GlobalNotificationProvider } from "./components/notifications/GlobalNotificationProvider";
 import { Footer } from "./components/layout/Footer";
 import { MPSLogoBanner } from "./components/layout/MPSLogoBanner";
@@ -91,6 +92,13 @@ const App = () => (
                 <Route path="/msxpert/app" element={
                   <SecureRoute originalPath="/msxpert/app">
                     <MSXpertApp />
+                  </SecureRoute>
+                } />
+                
+                {/* CompareXpert Routes */}
+                <Route path="/comparexpert/app" element={
+                  <SecureRoute originalPath="/comparexpert/app">
+                    <CompareXpertApp />
                   </SecureRoute>
                 } />
                 
