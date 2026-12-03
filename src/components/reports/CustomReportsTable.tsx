@@ -107,7 +107,7 @@ export function CustomReportsTable({ reports }: CustomReportsTableProps) {
                   </TableCell>
                   <TableCell className="text-center" onClick={() => hasShortlistedAuthors && toggleRow(report.id)}>
                     <Badge variant="outline">
-                      {report.reviewersCount}
+                      {report.recommendationsCount}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-center" onClick={() => hasShortlistedAuthors && toggleRow(report.id)}>

@@ -3,6 +3,27 @@ import { CircuitBreaker, CircuitBreakerOptions } from './CircuitBreaker';
 import { RetryHandler, RetryOptions } from './RetryHandler';
 import { CustomError, ErrorType } from '@/middleware/errorHandler';
 
+// Extend Axios config to include metadata
+declare module 'axios' {
+  export interface InternalAxiosRequestConfig {
+    metadata?: {
+      requestId?: string;
+      startTime?: Date;
+      retryCount?: number;
+      [key: string]: any;
+    };
+  }
+  
+  export interface AxiosRequestConfig {
+    metadata?: {
+      requestId?: string;
+      startTime?: Date;
+      retryCount?: number;
+      [key: string]: any;
+    };
+  }
+}
+
 export interface HttpClientOptions {
   baseURL: string;
   timeout?: number;

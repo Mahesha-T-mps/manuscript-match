@@ -37,10 +37,11 @@ export class AuditVerificationUtils {
         details: result
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       return {
         isValid: false,
-        summary: `❌ Verification failed: ${error.message}`,
-        details: { error: error.message }
+        summary: `❌ Verification failed: ${errorMessage}`,
+        details: { error: errorMessage }
       };
     }
   }
@@ -66,9 +67,10 @@ export class AuditVerificationUtils {
         details: stats
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       return {
-        summary: `❌ Failed to get statistics: ${error.message}`,
-        details: { error: error.message }
+        summary: `❌ Failed to get statistics: ${errorMessage}`,
+        details: { error: errorMessage }
       };
     }
   }
@@ -94,10 +96,11 @@ export class AuditVerificationUtils {
         details: result
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       return {
         success: false,
-        summary: `❌ Rotation failed: ${error.message}`,
-        details: { error: error.message }
+        summary: `❌ Rotation failed: ${errorMessage}`,
+        details: { error: errorMessage }
       };
     }
   }
@@ -123,10 +126,11 @@ export class AuditVerificationUtils {
         details: result
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       return {
         success: false,
-        summary: `❌ Cleanup failed: ${error.message}`,
-        details: { error: error.message }
+        summary: `❌ Cleanup failed: ${errorMessage}`,
+        details: { error: errorMessage }
       };
     }
   }
@@ -146,11 +150,11 @@ export class AuditVerificationUtils {
         action: 'AUDIT_INTEGRITY_TEST',
         resourceType: 'system',
         resourceId: 'test',
-        details: {
+        details: JSON.stringify({
           test: true,
           timestamp: new Date().toISOString(),
           purpose: 'Audit integrity verification test'
-        },
+        }),
         ipAddress: '127.0.0.1',
         userAgent: 'audit-test-utility'
       });
@@ -178,10 +182,11 @@ export class AuditVerificationUtils {
         }
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       return {
         success: false,
-        summary: `❌ Test failed: ${error.message}`,
-        details: { error: error.message }
+        summary: `❌ Test failed: ${errorMessage}`,
+        details: { error: errorMessage }
       };
     }
   }
@@ -207,7 +212,7 @@ export class AuditVerificationUtils {
       const verification = await this.verifyFullAuditTrail();
       checks.push({
         name: 'Audit Trail Integrity',
-        status: verification.isValid ? 'pass' : 'fail',
+        status: verification.isValid ? 'pass' as const : 'fail' as const,
         message: verification.summary,
         details: verification.details
       });
@@ -216,10 +221,11 @@ export class AuditVerificationUtils {
         overallHealth = 'critical';
       }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       checks.push({
         name: 'Audit Trail Integrity',
-        status: 'fail',
-        message: `Verification failed: ${error.message}`
+        status: 'fail' as const,
+        message: `Verification failed: ${errorMessage}`
       });
       overallHealth = 'critical';
     }
@@ -248,10 +254,11 @@ export class AuditVerificationUtils {
         details
       });
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       checks.push({
         name: 'Audit Statistics',
-        status: 'fail',
-        message: `Failed to get statistics: ${error.message}`
+        status: 'fail' as const,
+        message: `Failed to get statistics: ${errorMessage}`
       });
       overallHealth = 'critical';
     }
@@ -261,7 +268,7 @@ export class AuditVerificationUtils {
       const test = await this.testAuditIntegrity();
       checks.push({
         name: 'Audit Signing Test',
-        status: test.success ? 'pass' : 'fail',
+        status: test.success ? 'pass' as const : 'fail' as const,
         message: test.summary,
         details: test.details
       });
@@ -270,10 +277,11 @@ export class AuditVerificationUtils {
         overallHealth = 'warning';
       }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       checks.push({
         name: 'Audit Signing Test',
-        status: 'fail',
-        message: `Test failed: ${error.message}`
+        status: 'fail' as const,
+        message: `Test failed: ${errorMessage}`
       });
       overallHealth = 'critical';
     }
@@ -352,7 +360,8 @@ export async function runAuditCommand(command: string): Promise<void> {
         break;
     }
   } catch (error) {
-    console.error('Command failed:', error.message);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Command failed:', errorMessage);
   } finally {
     await utils.close();
   }

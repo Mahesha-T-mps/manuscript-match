@@ -281,7 +281,7 @@ export interface UserInvitation {
   inviter?: AuthUser;
 }
 
-export interface ExtendedUser extends AuthUser {
+export interface ExtendedUser extends Omit<AuthUser, 'createdAt' | 'updatedAt'> {
   status: UserStatus;
   blockedAt?: Date;
   blockedBy?: string;
