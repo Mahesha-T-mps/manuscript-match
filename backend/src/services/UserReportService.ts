@@ -83,17 +83,79 @@ export class UserReportService {
     const reportDate = input.reportDate || new Date();
 
     if (existing) {
+      // Parse existing shortlisted authors
+      let existingShortlistedAuthors: any[] = [];
+      try {
+        if (existing.shortlistedAuthors) {
+          existingShortlistedAuthors = typeof existing.shortlistedAuthors === 'string'
+            ? JSON.parse(existing.shortlistedAuthors)
+            : existing.shortlistedAuthors;
+        }
+      } catch (error) {
+        console.error('[createOrUpdateReport] Error parsing existing shortlistedAuthors:', error);
+      }
+
+      // Merge new shortlisted authors with existing ones, preserving keywords and subject_area
+      let mergedShortlistedAuthors = [...existingShortlistedAuthors];
+      
+      if (input.shortlistedAuthors && input.shortlistedAuthors.length > 0) {
+        console.log(`[createOrUpdateReport] Merging ${input.shortlistedAuthors.length} new authors with ${existingShortlistedAuthors.length} existing authors`);
+        
+        input.shortlistedAuthors.forEach(newAuthor => {
+          // Check if author already exists (by email or name)
+          const existingIndex = mergedShortlistedAuthors.findIndex(
+            existing => existing.email === newAuthor.email || existing.name === newAuthor.name
+          );
+          
+          if (existingIndex !== -1) {
+            // Author exists - update with new data but preserve keywords/subject_area if not provided
+            const existing = mergedShortlistedAuthors[existingIndex];
+            mergedShortlistedAuthors[existingIndex] = {
+              ...existing,
+              ...newAuthor,
+              // Preserve existing keywords/subject_area if new data doesn't have them
+              keywords: newAuthor.keywords || existing.keywords,
+              subject_area: newAuthor.subject_area || existing.subject_area
+            };
+            console.log(`[createOrUpdateReport] Updated existing author: ${newAuthor.name || newAuthor.email}`);
+          } else {
+            // New author - add to list
+            mergedShortlistedAuthors.push(newAuthor);
+            console.log(`[createOrUpdateReport] Added new author: ${newAuthor.name || newAuthor.email}`);
+          }
+        });
+      }
+
+      console.log(`[createOrUpdateReport] Final merged authors count: ${mergedShortlistedAuthors.length}`);
+      console.log(`[createOrUpdateReport] Sample merged author:`, mergedShortlistedAuthors[0] ? {
+        name: mergedShortlistedAuthors[0].name,
+        keywords: mergedShortlistedAuthors[0].keywords?.substring(0, 50) + '...',
+        subject_area: mergedShortlistedAuthors[0].subject_area
+      } : 'No authors');
+
+      // Preserve existing keywords if no new keywords provided
+      const finalKeywords = input.keywords || existing.keywords || null;
+
+      // Preserve recommendationsCount if it's higher (to avoid losing historical data)
+      // This ensures we don't reduce the count when updating with partial data
+      const finalRecommendationsCount = Math.max(
+        input.recommendationsCount || 0,
+        existing.recommendationsCount || 0
+      );
+
+      console.log(`[createOrUpdateReport] Counts - Recommendations: ${finalRecommendationsCount} (existing: ${existing.recommendationsCount}, new: ${input.recommendationsCount}), Shortlisted: ${mergedShortlistedAuthors.length}`);
+
       // Update existing report
       const updated = await this.prisma.userReport.update({
         where: { id: existing.id },
         data: {
           processTitle: input.processTitle,
-          recommendationsCount: input.recommendationsCount,
-          shortlistedCount: input.shortlistedCount,
+          recommendationsCount: finalRecommendationsCount, // Use max to preserve historical data
+          shortlistedCount: mergedShortlistedAuthors.length, // Use merged count
           reviewersCount: input.reviewersCount,
-          shortlistedAuthors: input.shortlistedAuthors ? JSON.stringify(input.shortlistedAuthors) : null,
+          shortlistedAuthors: mergedShortlistedAuthors.length > 0 ? JSON.stringify(mergedShortlistedAuthors) : null,
           recommendedAuthors: input.recommendedAuthors ? JSON.stringify(input.recommendedAuthors) : null,
-          keywords: input.keywords || null,
+          keywords: finalKeywords,
           reportDate,
         },
       });
@@ -382,14 +444,22 @@ export class UserReportService {
       console.log(`  - Sample recommended author:`, JSON.stringify(recommendedAuthorsData[0]));
     }
 
+    // Use actual data lengths for accurate counts
+    // recommendationsCount should reflect the actual recommended authors (CANDIDATE role)
+    const actualRecommendationsCount = recommendedAuthorsData.length;
+    
+    // For reviewersCount, preserve existing or use current count
+    // This represents the total reviewers that were initially recommended
+    const actualReviewersCount = existingReport?.reviewersCount || actualRecommendationsCount;
+
     // Create or update the report
     const report = await this.createOrUpdateReport({
       userId: process.userId,
       processId: process.id,
       processTitle: process.title,
-      recommendationsCount,
-      shortlistedCount,
-      reviewersCount,
+      recommendationsCount: actualRecommendationsCount, // Use actual data length
+      shortlistedCount, // This will be recalculated in createOrUpdateReport after merging
+      reviewersCount: actualReviewersCount,
       shortlistedAuthors: shortlistedAuthorsData,
       recommendedAuthors: recommendedAuthorsData,
       keywords: processKeywords,

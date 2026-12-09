@@ -49,9 +49,21 @@ const VALIDATION_CONDITIONS = [
     points: 15
   },
   {
+    id: 'Sanction Country',
+    label: 'Sanction Country Check',
+    description: 'Check if author is from a sanctioned country',
+    points: 15
+  },
+  {
     id: 'Relevant Publications',
     label: 'Relevant Publications',
     description: 'Check relevant publications in last 5 years, last 2 years and last 12 months',
+    points: 15
+  },
+  {
+    id: 'Conflict of Interest',
+    label: 'Conflict of Interest',
+    description: 'Detect potential conflicts of interest with manuscript authors',
     points: 15
   },
   {
@@ -67,28 +79,16 @@ const VALIDATION_CONDITIONS = [
     points: 4
   },
   {
-    id: 'Conflict of Interest',
-    label: 'Conflict of Interest',
-    description: 'Detect potential conflicts of interest with manuscript authors',
-    points: 15
-  },
-  {
-    id: 'Retraction History',
-    label: 'Retraction History',
-    description: 'Check for any retracted publications in author history',
-    points: 7
-  },
-  {
     id: 'Study Type Detection',
     label: 'Study Type Detection',
     description: 'Analyze study types (In Vivo, In Vitro, In Silico)',
     points: 7
   },
   {
-    id: 'Sanction Country',
-    label: 'Sanction Country Check',
-    description: 'Check if author is from a sanctioned country',
-    points: 15
+    id: 'Retraction History',
+    label: 'Retraction History',
+    description: 'Check for any retracted publications in author history',
+    points: 7
   }
 ];
 
@@ -155,12 +155,24 @@ export const ProcessWorkflow: React.FC<ProcessWorkflowProps> = ({
             };
           });
           
-          console.log('[ProcessWorkflow] Fetched validation conditions:', mappedConditions.length, 'conditions');
-          setAvailableValidationConditions(mappedConditions);
+          // Sort conditions according to VALIDATION_CONDITIONS order
+          const sortedConditions = mappedConditions.sort((a: any, b: any) => {
+            const indexA = VALIDATION_CONDITIONS.findIndex(c => c.id === a.id);
+            const indexB = VALIDATION_CONDITIONS.findIndex(c => c.id === b.id);
+            
+            // If not found in VALIDATION_CONDITIONS, put at the end
+            if (indexA === -1) return 1;
+            if (indexB === -1) return -1;
+            
+            return indexA - indexB;
+          });
+          
+          console.log('[ProcessWorkflow] Fetched and sorted validation conditions:', sortedConditions.length, 'conditions');
+          setAvailableValidationConditions(sortedConditions);
           
           // Clean up selected conditions - remove any that are no longer available
           setSelectedValidationConditions(prev => {
-            const validIds = mappedConditions.map((c: any) => c.id);
+            const validIds = sortedConditions.map((c: any) => c.id);
             const cleaned = prev.filter(id => validIds.includes(id));
             
             if (cleaned.length !== prev.length) {
